@@ -7,27 +7,27 @@
             <form-group-field
                 id="form_edit_name"
                 class="col-md-12"
-                :field="v$.name"
+                :field="r$.name"
                 :label="$gettext('Web Hook Name')"
                 :description="$gettext('Choose a name for this webhook that will help you distinguish it from others. This will only be shown on the administration page.')"
             />
         </div>
         <div class="row g-3">
             <form-group-multi-check
-                v-if="triggers.length > 0"
+                v-if="triggersForType.length > 0"
                 id="edit_form_triggers"
                 class="col-md-7"
-                :field="v$.triggers"
+                :field="r$.triggers"
                 :options="triggerOptions"
                 stacked
                 :label="$gettext('Web Hook Triggers')"
-                :description="$gettext('This web hook will only run when the selected event(s) occur on this specific station.')"
+                :description="$gettext('Select the event(s) that will trigger this webhook. If no events are selected, the webhook will run for all applicable events.')"
             />
-
+            
             <form-group-select
                 id="form_config_rate_limit"
                 class="col-md-5"
-                :field="v$.config.rate_limit"
+                :field="r$.config.rate_limit"
                 :options="rateLimitOptions"
                 :label="$gettext('Only Trigger Once Every...')"
                 :description="$gettext('Use this setting to limit the rate of web hooks sent by the system. This can be useful to avoid rate limits on third party services.')"
@@ -39,62 +39,62 @@
 <script setup lang="ts">
 import FormGroupField from "~/components/Form/FormGroupField.vue";
 import FormGroupMultiCheck from "~/components/Form/FormGroupMultiCheck.vue";
-import {map} from "lodash";
-import {useVModel} from "@vueuse/core";
-import {useVuelidateOnFormTab} from "~/functions/useVuelidateOnFormTab";
-import {required} from "@vuelidate/validators";
+import {map, pick} from "es-toolkit/compat";
 import Tab from "~/components/Common/Tab.vue";
 import FormGroupSelect from "~/components/Form/FormGroupSelect.vue";
 import {useTranslate} from "~/vendor/gettext.ts";
+import {getTriggers, WebhookTriggerDetails} from "~/entities/Webhooks.ts";
+import {computed} from "vue";
+import {useFormTabClass} from "~/functions/useFormTabClass.ts";
+import {useStationsWebhooksForm} from "~/components/Stations/Webhooks/Form/form.ts";
+import {useAppScopedRegle} from "~/vendor/regle.ts";
+import {required} from "@regle/rules";
+import {storeToRefs} from "pinia";
 
-const props = defineProps({
-    form: {
-        type: Object,
-        required: true
-    },
-    triggers: {
-        type: Array,
-        required: true
-    }
-});
+const props = defineProps<{
+    triggerDetails: WebhookTriggerDetails
+}>();
 
-const emit = defineEmits(['update:form']);
-const form = useVModel(props, 'form', emit);
+const {
+    form
+} = storeToRefs(useStationsWebhooksForm());
 
-const {v$, tabClass} = useVuelidateOnFormTab(
-    {
-        name: {required},
-        triggers: {},
-        config: {
-            rate_limit: {}
-        }
-    },
+const {r$} = useAppScopedRegle(
     form,
     {
-        name: null,
-        triggers: [],
-        config: {
-            rate_limit: 0
-        }
+        name: {required}
+    },
+    {
+        namespace: 'station-webhooks'
     }
 );
 
-const triggerOptions = map(
-    props.triggers,
-    (trigger) => {
-        return {
-            value: trigger.key,
-            text: trigger.title,
-            description: trigger.description
-        };
-    }
-);
+const tabClass = useFormTabClass(r$);
+
+const triggersForType = computed(() => {
+    return (form.value.type) ? getTriggers(form.value.type) : [];
+});
+
+const triggerOptions = computed(() => {
+    const triggerDetailsForType = pick(props.triggerDetails, ...triggersForType.value);
+
+    return map(
+        triggerDetailsForType,
+        (trigger, key) => {
+            return {
+                value: key,
+                text: trigger.title,
+                description: trigger.description
+            };
+        }
+    )
+});
 
 const {$gettext, interpolate} = useTranslate();
 
-const langSeconds = $gettext('%{ seconds } seconds');
-const langMinutes = $gettext('%{ minutes } minutes');
-const langHours = $gettext('%{ hours } hours');
+const langSeconds = $gettext('%{seconds} seconds');
+const langMinutes = $gettext('%{minutes} minutes');
+const langHours = $gettext('%{hours} hours');
 
 const rateLimitOptions = [
     {

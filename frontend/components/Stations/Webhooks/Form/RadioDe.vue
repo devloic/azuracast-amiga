@@ -7,14 +7,14 @@
             <form-group-field
                 id="form_config_broadcastsubdomain"
                 class="col-md-12"
-                :field="v$.config.broadcastsubdomain"
+                :field="r$.config.broadcastsubdomain"
                 :label="$gettext('Radio.de Broadcast Subdomain')"
             />
 
             <form-group-field
                 id="form_config_apikey"
                 class="col-md-6"
-                :field="v$.config.apikey"
+                :field="r$.config.apikey"
                 :label="$gettext('Radio.de API Key')"
             />
         </div>
@@ -23,38 +23,32 @@
 
 <script setup lang="ts">
 import FormGroupField from "~/components/Form/FormGroupField.vue";
-import {useVModel} from "@vueuse/core";
-import {useVuelidateOnFormTab} from "~/functions/useVuelidateOnFormTab";
-import {required} from "@vuelidate/validators";
 import Tab from "~/components/Common/Tab.vue";
+import {WebhookComponentProps} from "~/components/Stations/Webhooks/EditModal.vue";
+import {useStationsWebhooksForm,} from "~/components/Stations/Webhooks/Form/form.ts";
+import {useAppScopedRegle} from "~/vendor/regle.ts";
+import {required} from "@regle/rules";
+import {useFormTabClass} from "~/functions/useFormTabClass.ts";
+import {storeToRefs} from "pinia";
+import {Ref} from "vue";
+import {WebhookRecordCommon, WebhookRecordRadioDe} from "~/entities/Webhooks.ts";
 
-const props = defineProps({
-    title: {
-        type: String,
-        required: true
-    },
-    form: {
-        type: Object,
-        required: true
-    }
-});
+defineProps<WebhookComponentProps>();
 
-const emit = defineEmits(['update:form']);
-const form = useVModel(props, 'form', emit);
+const {form} = storeToRefs(useStationsWebhooksForm());
 
-const {v$, tabClass} = useVuelidateOnFormTab(
+const {r$} = useAppScopedRegle(
+    form as Ref<WebhookRecordCommon & WebhookRecordRadioDe>,
     {
         config: {
             broadcastsubdomain: {required},
             apikey: {required}
         }
     },
-    form,
     {
-        config: {
-            broadcastsubdomain: '',
-            apikey: ''
-        }
+        namespace: 'station-webhooks'
     }
 );
+
+const tabClass = useFormTabClass(r$);
 </script>

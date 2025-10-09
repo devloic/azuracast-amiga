@@ -20,6 +20,8 @@ abstract class AbstractDatabaseCommand extends CommandAbstract
     use EntityManagerAwareTrait;
     use EnvironmentAwareTrait;
 
+    public const string DB_BACKUP_PATH = '/tmp/azuracast_backup_mariadb/db.sql';
+
     protected function getDatabaseSettingsAsCliFlags(): array
     {
         $connSettings = $this->environment->getDatabaseSettings();
@@ -82,7 +84,7 @@ abstract class AbstractDatabaseCommand extends CommandAbstract
 
         /** @var string $table */
         foreach ($conn->fetchFirstColumn('SHOW TABLES') as $table) {
-            $conn->executeQuery('DROP TABLE IF EXISTS ' . $conn->quoteIdentifier($table));
+            $conn->executeQuery('DROP TABLE IF EXISTS ' . $conn->quoteSingleIdentifier($table));
         }
 
         $conn->executeQuery('SET FOREIGN_KEY_CHECKS = 1');

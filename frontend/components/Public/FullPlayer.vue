@@ -8,7 +8,7 @@
 
                 <div class="stations nowplaying">
                     <radio-player
-                        v-bind="pickProps(props, playerProps)"
+                        v-bind="props"
                         @np_updated="onNowPlayingUpdate"
                     />
                 </div>
@@ -18,7 +18,8 @@
                     class="btn btn-link text-secondary"
                     @click.prevent="openSongHistoryModal"
                 >
-                    <icon :icon="IconHistory" />
+                    <icon-ic-history/>
+
                     <span>
                         {{ $gettext('Song History') }}
                     </span>
@@ -28,7 +29,8 @@
                     class="btn btn-link text-secondary"
                     @click.prevent="openRequestModal"
                 >
-                    <icon :icon="IconHelp" />
+                    <icon-ic-help/>
+
                     <span>
                         {{ $gettext('Request Song') }}
                     </span>
@@ -37,7 +39,8 @@
                     class="btn btn-link text-secondary"
                     :href="downloadPlaylistUri"
                 >
-                    <icon :icon="IconDownload" />
+                    <icon-ic-cloud-download/>
+
                     <span>
                         {{ $gettext('Playlist') }}
                     </span>
@@ -55,60 +58,57 @@
     <request-modal
         v-if="enableRequests"
         ref="$requestModal"
-        v-bind="pickProps(props, requestsProps)"
+        v-bind="props"
     />
 
     <lightbox ref="$lightbox" />
 </template>
 
 <script setup lang="ts">
-import SongHistoryModal from './FullPlayer/SongHistoryModal.vue';
-import RequestModal from './FullPlayer/RequestModal.vue';
-import Icon from '~/components/Common/Icon.vue';
-import RadioPlayer from './Player.vue';
-import {ref} from "vue";
-import playerProps from "~/components/Public/playerProps";
-import {pickProps} from "~/functions/pickProps";
+import SongHistoryModal from "~/components/Public/FullPlayer/SongHistoryModal.vue";
+import RequestModal from "~/components/Public/FullPlayer/RequestModal.vue";
+import RadioPlayer, {PlayerProps} from "~/components/Public/Player.vue";
+import {shallowRef, useTemplateRef} from "vue";
 import Lightbox from "~/components/Common/Lightbox.vue";
-import {LightboxTemplateRef, useProvideLightbox} from "~/vendor/lightbox";
-import {IconDownload, IconHelp, IconHistory} from "~/components/Common/icons";
-import requestsProps from "~/components/Public/Requests/requestsProps.ts";
+import {useProvideLightbox} from "~/vendor/lightbox";
+import {RequestsProps} from "~/components/Public/Requests.vue";
+import {ApiNowPlaying, ApiNowPlayingSongHistory} from "~/entities/ApiInterfaces.ts";
+import IconIcCloudDownload from "~icons/ic/baseline-cloud-download";
+import IconIcHelp from "~icons/ic/baseline-help";
+import IconIcHistory from "~icons/ic/baseline-history";
 
-const props = defineProps({
-    ...playerProps,
-    ...requestsProps,
-    stationName: {
-        type: String,
-        required: true
-    },
-    enableRequests: {
-        type: Boolean,
-        default: false
-    },
-    downloadPlaylistUri: {
-        type: String,
-        required: true
-    },
-});
+interface FullPlayerProps extends PlayerProps, RequestsProps {
+    stationName: string,
+    enableRequests?: boolean,
+    downloadPlaylistUri: string
+}
 
-const history = ref({});
+const props = withDefaults(
+    defineProps<FullPlayerProps>(),
+    {
+        enableRequests: false
+    }
+);
 
-const onNowPlayingUpdate = (newNowPlaying) => {
+const history = shallowRef<ApiNowPlayingSongHistory[]>([]);
+
+const onNowPlayingUpdate = (newNowPlaying: ApiNowPlaying) => {
     history.value = newNowPlaying?.song_history;
 }
 
-const $songHistoryModal = ref<InstanceType<typeof SongHistoryModal> | null>(null);
+const $songHistoryModal = useTemplateRef('$songHistoryModal');
 
 const openSongHistoryModal = () => {
     $songHistoryModal.value?.open();
 }
 
-const $requestModal = ref<InstanceType<typeof RequestModal> | null>(null);
+const $requestModal = useTemplateRef('$requestModal');
 
 const openRequestModal = () => {
     $requestModal.value?.open();
 }
 
-const $lightbox = ref<LightboxTemplateRef>(null);
+const $lightbox = useTemplateRef('$lightbox');
+
 useProvideLightbox($lightbox);
 </script>

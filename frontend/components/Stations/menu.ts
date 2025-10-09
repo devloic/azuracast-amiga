@@ -1,229 +1,230 @@
 import {useTranslate} from "~/vendor/gettext.ts";
-import filterMenu, { MenuCategory, ReactiveMenu } from "~/functions/filterMenu.ts";
-import {StationPermission, userAllowedForStation} from "~/acl.ts";
-import {useAzuraCast} from "~/vendor/azuracast.ts";
-import {computed, reactive} from "vue";
-import {
-    IconBroadcast,
-    IconCode,
-    IconImage,
-    IconLibraryMusic,
-    IconLogs,
-    IconMic,
-    IconPlaylist,
-    IconPodcasts,
-    IconPublic,
-    IconReport
-} from "~/components/Common/icons.ts";
+import {filterMenu, MenuCategory, RawMenuCategory} from "~/functions/filterMenu.ts";
+import {userAllowedForStation} from "~/acl.ts";
+import {shallowRef, watch} from "vue";
+import {StationPermissions} from "~/entities/ApiInterfaces.ts";
+import {useStationData} from "~/functions/useStationQuery.ts";
+import IconIcCode from "~icons/ic/baseline-code";
+import IconIcImage from "~icons/ic/baseline-image";
+import IconIcLibraryMusic from "~icons/ic/baseline-library-music";
+import IconIcAssignment from "~icons/ic/baseline-assignment";
+import IconIcMic from "~icons/ic/baseline-mic";
+import IconIcQueueMusic from "~icons/ic/baseline-queue-music";
+import IconIcPodcasts from "~icons/ic/baseline-podcasts";
+import IconIcPublic from "~icons/ic/baseline-public";
+import IconIcInsertChart from "~icons/ic/baseline-insert-chart";
+import IconBiBroadcast from "~icons/bi/broadcast";
 
-export function useStationsMenu(): ReactiveMenu {
+export function useStationsMenu() {
     const {$gettext} = useTranslate();
 
-    const {enableAdvancedFeatures, sidebarProps} = useAzuraCast();
-    const stationProps = sidebarProps.station;
+    const station = useStationData();
 
-    // Reuse this variable to avoid multiple calls.
-    const userCanManageMedia = userAllowedForStation(StationPermission.Media);
-
-    const menu: ReactiveMenu = reactive<Array<MenuCategory>>([
+    const fullMenu: RawMenuCategory[] = [
         {
             key: 'profile',
-            label: computed(() => $gettext('Profile')),
-            icon: IconImage,
+            label: $gettext('Profile'),
+            icon: () => IconIcImage,
             items: [
                 {
                     key: 'view_profile',
-                    label: computed(() => $gettext('View Profile')),
+                    label: $gettext('View Profile'),
                     url: {
                         name: 'stations:index'
                     }
                 },
                 {
                     key: 'edit_profile',
-                    label: computed(() => $gettext('Edit Profile')),
+                    label: $gettext('Edit Profile'),
                     url: {
                         name: 'stations:profile:edit'
                     },
-                    visible: userAllowedForStation(StationPermission.Profile)
+                    visible: () => userAllowedForStation(StationPermissions.Profile)
                 },
                 {
                     key: 'branding',
-                    label: computed(() => $gettext('Branding')),
+                    label: $gettext('Branding'),
                     url: {
                         name: 'stations:branding'
                     },
-                    visible: userAllowedForStation(StationPermission.Profile)
+                    visible: () => userAllowedForStation(StationPermissions.Profile)
                 }
             ]
         },
         {
             key: 'public_page',
-            label: computed(() => $gettext('Public Page')),
-            icon: IconPublic,
-            url: stationProps.publicPageUrl,
+            label: $gettext('Public Page'),
+            icon: () => IconIcPublic,
+            url: station.value.publicPageUrl,
             external: true,
-            visible: stationProps.enablePublicPages,
+            visible: () => station.value.enablePublicPages,
         },
         {
             key: 'media',
-            label: computed(() => $gettext('Media')),
-            icon: IconLibraryMusic,
-            visible: stationProps.features.media,
+            label: $gettext('Media'),
+            icon: () => IconIcLibraryMusic,
+            visible: () => station.value.features.media,
             items: [
                 {
                     key: 'music_files',
-                    label: computed(() => $gettext('Music Files')),
+                    label: $gettext('Music Files'),
                     url: {
                         name: 'stations:files:index'
                     },
-                    visible: userCanManageMedia
+                    visible: () => userAllowedForStation(StationPermissions.Media)
                 },
                 {
                     key: 'duplicate_songs',
-                    label: computed(() => $gettext('Duplicate Songs')),
+                    label: $gettext('Duplicate Songs'),
                     url: {
                         name: 'stations:files:index',
                         params: {
                             path: 'special:duplicates'
                         }
                     },
-                    visible: userCanManageMedia
+                    visible: () => userAllowedForStation(StationPermissions.Media)
                 },
                 {
                     key: 'unprocessable',
-                    label: computed(() => $gettext('Unprocessable Files')),
+                    label: $gettext('Unprocessable Files'),
                     url: {
                         name: 'stations:files:index',
                         params: {
                             path: 'special:unprocessable'
                         }
                     },
-                    visible: userCanManageMedia
+                    visible: () => userAllowedForStation(StationPermissions.Media)
                 },
                 {
                     key: 'unassigned',
-                    label: computed(() => $gettext('Unassigned Files')),
+                    label: $gettext('Unassigned Files'),
                     url: {
                         name: 'stations:files:index',
                         params: {
                             path: 'special:unassigned'
                         }
                     },
-                    visible: userCanManageMedia
+                    visible: () => userAllowedForStation(StationPermissions.Media)
                 },
                 {
                     key: 'ondemand',
-                    label: computed(() => $gettext('On-Demand Media')),
-                    url: stationProps.onDemandUrl,
+                    label: $gettext('On-Demand Media'),
+                    url: station.value.onDemandUrl,
                     external: true,
-                    visible: stationProps.enableOnDemand,
+                    visible: () => station.value.enableOnDemand,
                 },
                 {
                     key: 'sftp_users',
-                    label: computed(() => $gettext('SFTP Users')),
+                    label: $gettext('SFTP Users'),
                     url: {
                         name: 'stations:sftp_users:index'
                     },
-                    visible: userCanManageMedia && stationProps.features.sftp,
+                    visible: () => userAllowedForStation(StationPermissions.Media)
+                        && station.value.features.sftp,
                 },
                 {
                     key: 'bulk_media',
-                    label: computed(() => $gettext('Bulk Media Import/Export')),
+                    label: $gettext('Bulk Media Import/Export'),
                     url: {
                         name: 'stations:bulk-media'
                     },
-                    visible: userCanManageMedia
+                    visible: () => userAllowedForStation(StationPermissions.Media)
                 }
             ]
         },
         {
             key: 'playlists',
-            label: computed(() => $gettext('Playlists')),
-            icon: IconPlaylist,
+            label: $gettext('Playlists'),
+            icon: () => IconIcQueueMusic,
             url: {
                 name: 'stations:playlists:index'
             },
-            visible: userCanManageMedia && stationProps.features.media,
+            visible: () => userAllowedForStation(StationPermissions.Media)
+                && station.value.features.media,
         },
         {
             key: 'podcasts',
-            label: computed(() => $gettext('Podcasts')),
-            icon: IconPodcasts,
+            label: $gettext('Podcasts'),
+            icon: () => IconIcPodcasts,
             url: {
                 name: 'stations:podcasts:index'
             },
-            visible: userAllowedForStation(StationPermission.Podcasts) && stationProps.features.podcasts,
+            visible: () => userAllowedForStation(StationPermissions.Podcasts)
+                && station.value.features.podcasts,
         },
         {
             key: 'streaming',
-            label: computed(() => $gettext('Live Streaming')),
-            icon: IconMic,
-            visible: userAllowedForStation(StationPermission.Streamers) && stationProps.features.streamers,
+            label: $gettext('Live Streaming'),
+            icon: () => IconIcMic,
+            visible: () => userAllowedForStation(StationPermissions.Streamers)
+                && station.value.features.streamers,
             items: [
                 {
                     key: 'streamers',
-                    label: computed(() => $gettext('Streamer/DJ Accounts')),
+                    label: $gettext('Streamer/DJ Accounts'),
                     url: {
                         name: 'stations:streamers:index',
                     },
-                    visible: userAllowedForStation(StationPermission.Streamers)
+                    visible: () => userAllowedForStation(StationPermissions.Streamers)
                 },
                 {
                     key: 'webdj',
-                    label: computed(() => $gettext('Web DJ')),
-                    url: stationProps.webDjUrl,
+                    label: $gettext('Web DJ'),
+                    url: station.value?.webDjUrl,
                     external: true,
-                    visible: stationProps.enablePublicPages
+                    visible: () => station.value.enablePublicPages
                 }
             ]
         },
         {
             key: 'webhooks',
-            label: computed(() => $gettext('Web Hooks')),
-            icon: IconCode,
+            label: $gettext('Web Hooks'),
+            icon: () => IconIcCode,
             url: {
                 name: 'stations:webhooks:index'
             },
-            visible: userAllowedForStation(StationPermission.WebHooks) && stationProps.features.webhooks,
+            visible: () => userAllowedForStation(StationPermissions.WebHooks)
+                && station.value.features.webhooks,
         },
         {
             key: 'reports',
-            label: computed(() => $gettext('Reports')),
-            icon: IconReport,
-            visible: userAllowedForStation(StationPermission.Reports),
+            label: $gettext('Reports'),
+            icon: () => IconIcInsertChart,
+            visible: () => userAllowedForStation(StationPermissions.Reports),
             items: [
                 {
                     key: 'reports_overview',
-                    label: computed(() => $gettext('Station Statistics')),
+                    label: $gettext('Station Statistics'),
                     url: {
                         name: 'stations:reports:overview',
                     }
                 },
                 {
                     key: 'reports_listeners',
-                    label: computed(() => $gettext('Listeners')),
+                    label: $gettext('Listeners'),
                     url: {
                         name: 'stations:reports:listeners'
                     }
                 },
                 {
                     key: 'reports_requests',
-                    label: computed(() => $gettext('Song Requests')),
+                    label: $gettext('Song Requests'),
                     url: {
                         name: 'stations:reports:requests'
                     },
-                    visible: userAllowedForStation(StationPermission.Broadcasting) && stationProps.enableRequests
+                    visible: () => userAllowedForStation(StationPermissions.Broadcasting)
+                        && station.value.enableRequests
                 },
                 {
                     key: 'reports_timeline',
-                    label: computed(() => $gettext('Song Playback Timeline')),
+                    label: $gettext('Song Playback Timeline'),
                     url: {
                         name: 'stations:reports:timeline'
                     }
                 },
                 {
                     key: 'reports_soundexchange',
-                    label: computed(() => $gettext('SoundExchange Royalties')),
+                    label: $gettext('SoundExchange Royalties'),
                     url: {
                         name: 'stations:reports:soundexchange'
                     }
@@ -232,87 +233,104 @@ export function useStationsMenu(): ReactiveMenu {
         },
         {
             key: 'broadcasting',
-            label: computed(() => $gettext('Broadcasting')),
-            icon: IconBroadcast,
+            label: $gettext('Broadcasting'),
+            icon: () => IconBiBroadcast,
             items: [
                 {
                     key: 'mounts',
-                    label: computed(() => $gettext('Mount Points')),
+                    label: $gettext('Mount Points'),
                     url: {
                         name: 'stations:mounts:index',
                     },
-                    visible: userAllowedForStation(StationPermission.MountPoints) && stationProps.features.mountPoints
+                    visible: () => userAllowedForStation(StationPermissions.MountPoints)
+                        && station.value.features.mountPoints
                 },
                 {
                     key: 'hls_streams',
-                    label: computed(() => $gettext('HLS Streams')),
+                    label: $gettext('HLS Streams'),
                     url: {
                         name: 'stations:hls_streams:index',
                     },
-                    visible: userAllowedForStation(StationPermission.MountPoints) && stationProps.features.hlsStreams
+                    visible: () => userAllowedForStation(StationPermissions.MountPoints)
+                        && station.value.features.hlsStreams
                 },
                 {
                     key: 'remotes',
-                    label: computed(() => $gettext('Remote Relays')),
+                    label: $gettext('Remote Relays'),
                     url: {
                         name: 'stations:remotes:index',
                     },
-                    visible: userAllowedForStation(StationPermission.RemoteRelays) && stationProps.features.remoteRelays
+                    visible: () => userAllowedForStation(StationPermissions.RemoteRelays)
+                        && station.value.features.remoteRelays
                 },
                 {
                     key: 'fallback',
-                    label: computed(() => $gettext('Custom Fallback File')),
+                    label: $gettext('Custom Fallback File'),
                     url: {
                         name: 'stations:fallback'
                     },
-                    visible: userAllowedForStation(StationPermission.Broadcasting) && stationProps.features.media
+                    visible: () => userAllowedForStation(StationPermissions.Broadcasting)
+                        && station.value.features.media
                 },
                 {
                     key: 'ls_config',
-                    label: computed(() => $gettext('Edit Liquidsoap Configuration')),
+                    label: $gettext('Edit Liquidsoap Configuration'),
                     url: {
                         name: 'stations:util:ls_config'
                     },
-                    visible: userAllowedForStation(StationPermission.Broadcasting)
-                        && stationProps.features.customLiquidsoapConfig
+                    visible: () => userAllowedForStation(StationPermissions.Broadcasting)
+                        && station.value.features.customLiquidsoapConfig
                 },
                 {
                     key: 'stereo_tool',
-                    label: computed(() => $gettext('Upload Stereo Tool Configuration')),
+                    label: $gettext('Upload Stereo Tool Configuration'),
                     url: {
                         name: 'stations:stereo_tool_config'
                     },
-                    visible: stationProps.features.media && enableAdvancedFeatures
-                        && userAllowedForStation(StationPermission.Broadcasting)
+                    visible: () => userAllowedForStation(StationPermissions.Broadcasting)
+                        && station.value.features.media
                 },
                 {
                     key: 'queue',
-                    label: computed(() => $gettext('Upcoming Song Queue')),
+                    label: $gettext('Upcoming Song Queue'),
                     url: {
                         name: 'stations:queue:index',
                     },
-                    visible: userAllowedForStation(StationPermission.Broadcasting) && stationProps.features.autoDjQueue
+                    visible: () => userAllowedForStation(StationPermissions.Broadcasting)
+                        && station.value.features.autoDjQueue
                 },
                 {
                     key: 'restart',
-                    label: computed(() => $gettext('Restart Broadcasting')),
+                    label: $gettext('Restart Broadcasting'),
                     url: {
                         name: 'stations:restart:index',
                     },
-                    visible: userAllowedForStation(StationPermission.Broadcasting)
+                    visible: () => userAllowedForStation(StationPermissions.Broadcasting)
                 }
             ]
         },
         {
             key: 'logs',
-            label: computed(() => $gettext('Logs')),
-            icon: IconLogs,
+            label: $gettext('Logs'),
+            icon: () => IconIcAssignment,
             url: {
                 name: 'stations:logs'
             },
-            visible: userAllowedForStation(StationPermission.Logs)
+            visible: () => userAllowedForStation(StationPermissions.Logs)
         }
-    ]);
+    ];
 
-    return filterMenu(menu);
+    const menu = shallowRef<MenuCategory[]>([]);
+
+    watch(
+        station,
+        () => {
+            menu.value = filterMenu(fullMenu);
+        },
+        {
+            immediate: true
+        }
+    );
+
+    return menu;
 }

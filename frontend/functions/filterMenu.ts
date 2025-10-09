@@ -1,43 +1,76 @@
-import {filter, get, map} from "lodash";
-import { ComputedRef, UnwrapNestedRefs } from "vue";
-import { Icon } from "../components/Common/icons";
-import { RouteLocationRaw } from "vue-router";
+import {Component} from "vue";
 
-export type ReactiveMenu = UnwrapNestedRefs<Array<MenuCategory>>;
+export type MenuRouteBasedUrl = {
+    name: string,
+    params?: Record<string, any>
+}
 
-export interface MenuSubCategory {
+export type MenuRouteUrl = string | MenuRouteBasedUrl;
+
+type MenuBase = {
     key: string,
-    label: ComputedRef<string>,
-    url?: RouteLocationRaw | string | null,
-    icon?: Icon | null,
-    visible?: boolean | null,
-    external?: boolean | null,
+    label: string,
+    icon?: () => Component,
+    url?: MenuRouteUrl,
+    external?: boolean,
+    title?: string,
+    "class"?: string,
 }
 
-export interface MenuCategory extends MenuSubCategory {
-    items?: MenuSubCategory[] | null
+type RawMenuSubCategory = MenuBase & {
+    visible?: () => boolean
 }
 
-export default function filterMenu(menuItems: ReactiveMenu): ReactiveMenu {
-    return filter(map(
-        menuItems,
-        (menuRow: MenuCategory) => {
-            const itemIsVisible: boolean = get(menuRow, 'visible', true);
-            if (!itemIsVisible) {
-                return null;
-            }
+export type RawMenuCategory = RawMenuSubCategory & {
+    items?: RawMenuSubCategory[]
+}
 
-            if ('items' in menuRow) {
-                menuRow.items = filter(menuRow.items, (item) => {
-                    return get(item, 'visible', true);
-                });
+export type MenuSubCategory = MenuBase;
 
-                if (menuRow.items.length === 0) {
+export type MenuCategory = MenuBase & {
+    items?: MenuSubCategory[]
+}
+
+export const filterMenu = (originalMenu: RawMenuCategory[]): MenuCategory[] => {
+    return originalMenu.map(
+        (menuRow): MenuCategory | null => {
+            const newRow: MenuCategory = {
+                ...menuRow,
+            };
+
+            if ('visible' in menuRow && menuRow.visible) {
+                const itemIsVisible = menuRow.visible();
+                if (!itemIsVisible) {
                     return null;
                 }
             }
 
-            return menuRow;
+            if ('items' in menuRow && menuRow.items) {
+                newRow.items = menuRow.items.map(
+                    (itemRow): MenuBase | null => {
+                        if ('visible' in itemRow && itemRow.visible) {
+                            const itemIsVisible = itemRow.visible();
+                            if (!itemIsVisible) {
+                                return null;
+                            }
+                        }
+
+                        return {
+                            ...itemRow
+                        };
+                    }
+                ).filter(
+                    (row) => row !== null
+                );
+
+                if (newRow.items.length === 0) {
+                    return null;
+                }
+            }
+
+            return newRow;
         }
-    ));
+    ).filter(
+        (row) => row !== null
+    );
 }

@@ -1,22 +1,6 @@
 # syntax=docker/dockerfile:1
 
 #
-# Golang dependencies build step
-#
-FROM golang:1.23-bookworm AS go-dependencies
-
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends openssl git
-
-RUN go install github.com/jwilder/dockerize@v0.8.0
-
-RUN go install github.com/aptible/supercronic@v0.2.33
-
-RUN go install github.com/centrifugal/centrifugo/v5@v5.4.8
-
-RUN strip /go/bin/*
-
-#
 # MariaDB dependencies build step
 #
 FROM mariadb:lts-noble AS mariadb
@@ -24,12 +8,12 @@ FROM mariadb:lts-noble AS mariadb
 #
 # Built-in docs build step
 #
-FROM ghcr.io/azuracast/azuracast.com:builtin AS docs
+FROM ghcr.io/azuracast/azuracast.com:builtin@sha256:f7c41278613d113375ca285ba85f770c6f1daf2a08d8a3da42540389b15a2647 AS docs
 
 #
 # Icecast-KH with AzuraCast customizations build step
 #
-FROM ghcr.io/azuracast/icecast-kh-ac:2024-02-13 AS icecast
+FROM ghcr.io/azuracast/icecast-kh-ac:2025-08-29 AS icecast
 
 #
 # PHP Extension Installer build step
@@ -42,11 +26,6 @@ FROM scratch AS dependencies
 
 # Add PHP extension installer tool
 COPY --from=php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
-
-# Add Go dependencies
-COPY --from=go-dependencies /go/bin/dockerize /usr/local/bin
-COPY --from=go-dependencies /go/bin/supercronic /usr/local/bin/supercronic
-COPY --from=go-dependencies /go/bin/centrifugo /usr/local/bin/centrifugo
 
 # Add MariaDB dependencies
 COPY --from=mariadb /usr/local/bin/healthcheck.sh /usr/local/bin/db_healthcheck.sh
@@ -73,7 +52,7 @@ RUN ./configure && make && make install
 #
 # Final build image
 #
-FROM php:8.3-fpm-bookworm AS pre-final
+FROM php:8.4-fpm-trixie AS pre-final
 
 ENV TZ="UTC" \
     LANGUAGE="en_US.UTF-8" \
@@ -130,12 +109,13 @@ USER root
 VOLUME "/var/azuracast/stations"
 VOLUME "/var/azuracast/backups"
 VOLUME "/var/lib/mysql"
-VOLUME "/var/azuracast/storage/uploads"
+VOLUME "/var/azuracast/storage/acme"
+VOLUME "/var/azuracast/storage/geoip"
+VOLUME "/var/azuracast/storage/rsas"
+VOLUME "/var/azuracast/storage/sftpgo"
 VOLUME "/var/azuracast/storage/shoutcast2"
 VOLUME "/var/azuracast/storage/stereo_tool"
-VOLUME "/var/azuracast/storage/geoip"
-VOLUME "/var/azuracast/storage/sftpgo"
-VOLUME "/var/azuracast/storage/acme"
+VOLUME "/var/azuracast/storage/uploads"
 
 EXPOSE 80 443 2022
 EXPOSE 8000-8999

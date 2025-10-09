@@ -10,7 +10,8 @@
             :disabled="!hasSelectedItems"
             @click="doEdit"
         >
-            <icon :icon="IconEdit" />
+            <icon-ic-edit/>
+
             <span>
                 {{ $gettext('Edit') }}
             </span>
@@ -23,7 +24,8 @@
             :disabled="!hasSelectedItems"
             @click="doDelete"
         >
-            <icon :icon="IconDelete" />
+            <icon-ic-delete/>
+
             <span>
                 {{ $gettext('Delete') }}
             </span>
@@ -32,32 +34,30 @@
 </template>
 
 <script setup lang="ts">
-import Icon from '~/components/Common/Icon.vue';
-import '~/vendor/sweetalert';
 import {useTranslate} from "~/vendor/gettext";
 import {useAxios} from "~/vendor/axios";
-import {useSweetAlert} from "~/vendor/sweetalert";
-import {IconDelete, IconEdit} from "~/components/Common/icons";
 import {computed, toRef} from "vue";
 import useHandlePodcastBatchResponse from "~/components/Stations/Podcasts/useHandlePodcastBatchResponse.ts";
-import {map} from "lodash";
+import {useDialog} from "~/components/Common/Dialogs/useDialog.ts";
+import {ApiPodcastEpisode} from "~/entities/ApiInterfaces.ts";
+import IconIcDelete from "~icons/ic/baseline-delete";
+import IconIcEdit from "~icons/ic/baseline-edit";
 
-const props = defineProps({
-    batchUrl: {
-        type: String,
-        required: true
-    },
-    selectedItems: {
-        type: Array,
-        required: true
-    },
-    podcastIsManual: {
-        type: Boolean,
-        default: true
+const props = withDefaults(
+    defineProps<{
+        batchUrl: string,
+        selectedItems: ApiPodcastEpisode[],
+        podcastIsManual: boolean,
+    }>(),
+    {
+        podcastIsManual: true,
     }
-});
+);
 
-const emit = defineEmits(['relist', 'batch-edit']);
+const emit = defineEmits<{
+    (e: 'relist'): void,
+    (e: 'batch-edit'): void
+}>();
 
 const {$gettext} = useTranslate();
 const {axios} = useAxios();
@@ -70,36 +70,37 @@ const hasSelectedItems = computed(() => {
 
 const {handleBatchResponse} = useHandlePodcastBatchResponse();
 
-const doBatch = (action, successMessage, errorMessage) => {
-    axios.put(props.batchUrl, {
+const doBatch = async (action: string, successMessage: string, errorMessage: string) => {
+    const {data} = await axios.put(props.batchUrl, {
         'do': action,
-        'episodes': map(props.selectedItems, 'id')
-    }).then(({data}) => {
-        handleBatchResponse(data, successMessage, errorMessage);
-        emit('relist');
+        'episodes': props.selectedItems.map((row) => row.id)
     });
+
+    handleBatchResponse(data, successMessage, errorMessage);
+    emit('relist');
 };
 
-const {confirmDelete} = useSweetAlert();
+const {confirmDelete} = useDialog();
 
-const doDelete = () => {
-    const numFiles = props.selectedItems.length;
-    const buttonConfirmText = $gettext(
-        'Delete %{ num } episodes?',
-        {num: numFiles}
-    );
-
-    confirmDelete({
-        title: buttonConfirmText,
-    }).then((result) => {
-        if (result.value) {
-            doBatch(
-                'delete',
-                $gettext('Episodes removed:'),
-                $gettext('Error removing episodes:')
-            );
-        }
+const doDelete = async () => {
+    const {value} = await confirmDelete({
+        title: $gettext(
+            'Delete %{num} episodes?',
+            {
+                num: String(props.selectedItems.length)
+            }
+        ),
     });
+
+    if (!value) {
+        return;
+    }
+
+    await doBatch(
+        'delete',
+        $gettext('Episodes removed:'),
+        $gettext('Error removing episodes:')
+    );
 };
 
 const doEdit = () => {

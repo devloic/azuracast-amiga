@@ -4,20 +4,18 @@
         class="btn btn-primary"
         @click="emit('click')"
     >
-        <icon :icon="IconAdd" />
+        <icon-ic-add/>
         <span>{{ text }}</span>
     </button>
 </template>
 <script setup lang="ts">
-import Icon from "~/components/Common/Icon.vue";
-import {IconAdd} from "~/components/Common/icons.ts";
+import IconIcAdd from "~icons/ic/baseline-add";
 
-const props = defineProps({
-    text: {
-        type: String,
-        required: true
-    }
-});
+defineProps<{
+    text: string
+}>();
 
-const emit = defineEmits(['click']);
+const emit = defineEmits<{
+    (e: 'click'): void
+}>();
 </script>

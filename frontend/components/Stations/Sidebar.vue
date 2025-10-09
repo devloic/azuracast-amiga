@@ -16,19 +16,19 @@
             </router-link>
 
             <router-link
-                v-if="userAllowedForStation(StationPermission.Profile)"
+                v-if="userAllowedForStation(StationPermissions.Profile)"
                 :to="{ name: 'stations:profile:edit' }"
                 class="navbar-brand ms-0 flex-shrink-0"
             >
-                <icon :icon="IconEdit" />
+                <icon-ic-edit/>
                 <span class="visually-hidden">{{ $gettext('Edit Profile') }}</span>
             </router-link>
         </div>
     </div>
 
-    <template v-if="userAllowedForStation(StationPermission.Broadcasting)">
+    <template v-if="userAllowedForStation(StationPermissions.Broadcasting)">
         <div
-            v-if="!station.hasStarted"
+            v-if="!hasStarted"
             class="navdrawer-alert bg-success-subtle text-success-emphasis"
         >
             <router-link
@@ -62,32 +62,23 @@
 
 <script setup lang="ts">
 import {ref} from "vue";
-import Icon from "~/components/Common/Icon.vue";
 import SidebarMenu from "~/components/Common/SidebarMenu.vue";
-import {useAzuraCastStation} from "~/vendor/azuracast";
-import {useIntervalFn} from "@vueuse/core";
+import {toRefs, useIntervalFn} from "@vueuse/core";
 import {useStationsMenu} from "~/components/Stations/menu";
-import {StationPermission, userAllowedForStation} from "~/acl";
-import {useAxios} from "~/vendor/axios.ts";
-import {getStationApiUrl} from "~/router.ts";
-import {IconEdit} from "~/components/Common/icons.ts";
+import {userAllowedForStation} from "~/acl";
 import useStationDateTimeFormatter from "~/functions/useStationDateTimeFormatter.ts";
 import {useLuxon} from "~/vendor/luxon.ts";
-import {useRestartEventBus} from "~/functions/useMayNeedRestart.ts";
-
-const props = defineProps({
-    station: {
-        type: Object,
-        required: true
-    }
-});
+import {StationPermissions} from "~/entities/ApiInterfaces.ts";
+import {useStationData} from "~/functions/useStationQuery.ts";
+import IconIcEdit from "~icons/ic/baseline-edit";
 
 const menuItems = useStationsMenu();
 
-const {name} = useAzuraCastStation();
+const stationData = useStationData();
+const {name, hasStarted, needsRestart, timezone} = toRefs(stationData);
 
 const {DateTime} = useLuxon();
-const {now, formatDateTimeAsTime} = useStationDateTimeFormatter();
+const {now, formatDateTimeAsTime} = useStationDateTimeFormatter(timezone);
 
 const clock = ref('');
 
@@ -96,20 +87,5 @@ useIntervalFn(() => {
 }, 1000, {
     immediate: true,
     immediateCallback: true
-});
-
-const restartEventBus = useRestartEventBus();
-const restartStatusUrl = getStationApiUrl('/restart-status');
-const needsRestart = ref(props.station.needsRestart);
-const {axios} = useAxios();
-
-restartEventBus.on((forceRestart: boolean): void => {
-    if (forceRestart) {
-        needsRestart.value = true;
-    } else {
-        axios.get(restartStatusUrl.value).then((resp) => {
-            needsRestart.value = resp.data.needs_restart;
-        });
-    }
 });
 </script>

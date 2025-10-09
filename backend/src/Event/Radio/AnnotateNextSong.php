@@ -15,11 +15,34 @@ use Symfony\Contracts\EventDispatcher\Event;
 
 /**
  * Event triggered every time the next-playing song is preparing to be annotated for delivery to Liquidsoap.
- *
- * @package App\Event\Radio
  */
 final class AnnotateNextSong extends Event
 {
+    public const array ALLOWED_ANNOTATIONS = [
+        'title',
+        'artist',
+        'duration',
+        'song_id',
+        'media_id',
+        'playlist_id',
+        'jingle_mode',
+        'request_id',
+        'sq_id',
+        'liq_amplify',
+        'azuracast_autocue',
+        'azuracast_cache_key',
+        'autocue_cue_in',
+        'autocue_cue_out',
+        'autocue_fade_in',
+        'autocue_fade_out',
+        'autocue_start_next',
+    ];
+
+    public const array ALWAYS_STRING_ANNOTATIONS = [
+        'title',
+        'artist',
+    ];
+
     private ?string $songPath = null;
 
     /** @var array Custom annotations that should be sent along with the AutoDJ response. */
@@ -119,11 +142,11 @@ final class AnnotateNextSong extends Event
         bool $asAutoDj = false
     ): self {
         return new self(
-            station: $queue->getStation(),
+            station: $queue->station,
             queue: $queue,
-            media: $queue->getMedia(),
-            playlist: $queue->getPlaylist(),
-            request: $queue->getRequest(),
+            media: $queue->media,
+            playlist: $queue->playlist,
+            request: $queue->request,
             asAutoDj: $asAutoDj
         );
     }

@@ -8,12 +8,10 @@
 </template>
 
 <script setup lang="ts">
-import {useVModel} from "@vueuse/core";
-
-const props = defineProps<{
-    modelValue: boolean | null
-}>();
-
-const emit = defineEmits(['update:modelValue']);
-const checkboxValue = useVModel(props, 'modelValue', emit);
+const checkboxValue = defineModel<boolean | null, string, boolean, boolean | null>({
+    default: false,
+    get(value) {
+        return (value ?? false);
+    }
+});
 </script>
